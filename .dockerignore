@@ -1,0 +1,13 @@
+.git
+.github
+.agents
+.claude
+.env
+*.md
+!docs/*.md
+coverage.*
+bin/
+tmp/
+*.pdf
+docker-compose.yml
+Dockerfile*

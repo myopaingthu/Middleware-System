@@ -1,0 +1,32 @@
+# syntax=docker/dockerfile:1
+
+# Stand-in for the Hospital A information system. See cmd/mockhis for why it exists.
+FROM golang:1.25-alpine AS builder
+
+WORKDIR /src
+
+COPY go.mod go.sum ./
+RUN --mount=type=cache,target=/go/pkg/mod go mod download
+
+COPY . .
+
+RUN --mount=type=cache,target=/go/pkg/mod \
+    --mount=type=cache,target=/root/.cache/go-build \
+    CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags "-s -w" -o /out/mockhis ./cmd/mockhis
+
+FROM alpine:3.22 AS runtime
+
+RUN apk add --no-cache ca-certificates && adduser -D -H -u 10001 appuser
+
+WORKDIR /app
+
+COPY --from=builder /out/mockhis /app/mockhis
+
+EXPOSE 9090
+
+USER appuser
+
+HEALTHCHECK --interval=10s --timeout=3s --start-period=5s --retries=5 \
+    CMD wget --quiet --tries=1 --spider http://127.0.0.1:9090/healthz || exit 1
+
+ENTRYPOINT ["/app/mockhis"]
